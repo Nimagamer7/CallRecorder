@@ -33,7 +33,6 @@ class RecordingRepository(
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val prefix = when (sourceType) {
             CallSourceType.SIM_CALL -> "sim"
-            CallSourceType.VOIP_CALL -> "voip"
             CallSourceType.MANUAL -> "manual"
         }
         return File(recordingsDir, "sedayar_${prefix}_${stamp}.m4a")

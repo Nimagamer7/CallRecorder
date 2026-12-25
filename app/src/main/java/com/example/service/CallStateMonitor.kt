@@ -19,9 +19,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Creator Program-compliant call detector:
- * - SIM calls via TelephonyCallback / PhoneStateListener (READ_PHONE_STATE only; no READ_CALL_LOG).
- * - VoIP / internet calls via AudioManager mode transitions (MODE_IN_COMMUNICATION / MODE_IN_CALL).
+ * Monitors SIM phone calls exclusively:
+ * - TelephonyCallback / PhoneStateListener via READ_PHONE_STATE.
+ * - AudioManager MODE_IN_CALL backup check for SIM calls.
  */
 class CallStateMonitor(
     private val context: Context,
@@ -40,18 +40,15 @@ class CallStateMonitor(
     private var endDebounceJob: Job? = null
 
     private var monitorSim = true
-    private var monitorVoip = true
     private var activeCallSource: CallSourceType? = null
     private var started = false
 
-    fun updateTriggers(simEnabled: Boolean, voipEnabled: Boolean) {
+    fun updateTriggers(simEnabled: Boolean) {
         monitorSim = simEnabled
-        monitorVoip = voipEnabled
     }
 
-    fun start(simEnabled: Boolean, voipEnabled: Boolean) {
+    fun start(simEnabled: Boolean) {
         monitorSim = simEnabled
-        monitorVoip = voipEnabled
         if (started) return
         started = true
 
@@ -188,18 +185,8 @@ class CallStateMonitor(
                     onCallStarted(CallSourceType.SIM_CALL)
                 }
             }
-            AudioManager.MODE_IN_COMMUNICATION -> {
-                if (monitorVoip && activeCallSource == null) {
-                    endDebounceJob?.cancel()
-                    activeCallSource = CallSourceType.VOIP_CALL
-                    onCallStarted(CallSourceType.VOIP_CALL)
-                }
-            }
             AudioManager.MODE_NORMAL -> {
-                val active = activeCallSource
-                if (active == CallSourceType.VOIP_CALL) {
-                    scheduleCallEnd(CallSourceType.VOIP_CALL)
-                } else if (active == CallSourceType.SIM_CALL) {
+                if (activeCallSource == CallSourceType.SIM_CALL) {
                     val simIdle = runCatching {
                         telephonyManager?.callState == TelephonyManager.CALL_STATE_IDLE
                     }.getOrDefault(true)

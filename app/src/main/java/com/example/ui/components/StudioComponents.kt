@@ -66,11 +66,6 @@ fun SourceBadgeIcon(
             MaterialTheme.colorScheme.primary,
             Icons.Filled.Call
         )
-        CallSourceType.VOIP_CALL -> Triple(
-            MaterialTheme.colorScheme.secondaryContainer,
-            MaterialTheme.colorScheme.secondary,
-            Icons.Filled.WifiCalling3
-        )
         CallSourceType.MANUAL -> Triple(
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.tertiary,
@@ -96,7 +91,6 @@ fun SourceBadgeIcon(
 @Composable
 fun sourceLabelText(sourceType: CallSourceType): String = when (sourceType) {
     CallSourceType.SIM_CALL -> stringResource(R.string.source_sim)
-    CallSourceType.VOIP_CALL -> stringResource(R.string.source_voip)
     CallSourceType.MANUAL -> stringResource(R.string.source_manual)
 }
 

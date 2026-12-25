@@ -53,13 +53,11 @@ fun SettingsScreen(
     isAccessibilityEnabled: Boolean,
     onOpenAccessibilitySettings: () -> Unit,
     onMonitorSimChange: (Boolean) -> Unit,
-    onMonitorVoipChange: (Boolean) -> Unit,
     onQualityChange: (AudioQualityPreset) -> Unit,
     onInputSourceChange: (AudioInputSource) -> Unit,
     onNoiseSuppressionChange: (Boolean) -> Unit,
     onEchoCancellationChange: (Boolean) -> Unit,
     onAutoGainChange: (Boolean) -> Unit,
-    onShowSpeakerTipChange: (Boolean) -> Unit,
     onThemeModeChange: (AppThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -89,22 +87,6 @@ fun SettingsScreen(
                     checked = settings.monitorSimCalls,
                     onCheckedChange = onMonitorSimChange,
                     testTag = "switch_monitor_sim"
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_voip_title),
-                    subtitle = stringResource(R.string.settings_voip_desc),
-                    checked = settings.monitorVoipCalls,
-                    onCheckedChange = onMonitorVoipChange,
-                    testTag = "switch_monitor_voip"
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_speaker_hint_title),
-                    subtitle = stringResource(R.string.settings_speaker_hint_desc),
-                    checked = settings.showSpeakerTip,
-                    onCheckedChange = onShowSpeakerTipChange,
-                    testTag = "switch_speaker_tip"
                 )
             }
 
@@ -168,14 +150,14 @@ fun SettingsScreen(
                 icon = Icons.Filled.Tune
             ) {
                 SettingsRadioRow(
-                    title = stringResource(R.string.input_voice_call),
-                    selected = settings.inputSource == AudioInputSource.VOICE_CALL,
-                    onClick = { onInputSourceChange(AudioInputSource.VOICE_CALL) }
-                )
-                SettingsRadioRow(
                     title = stringResource(R.string.input_voice_comm),
                     selected = settings.inputSource == AudioInputSource.VOICE_COMMUNICATION,
                     onClick = { onInputSourceChange(AudioInputSource.VOICE_COMMUNICATION) }
+                )
+                SettingsRadioRow(
+                    title = stringResource(R.string.input_voice_call),
+                    selected = settings.inputSource == AudioInputSource.VOICE_CALL,
+                    onClick = { onInputSourceChange(AudioInputSource.VOICE_CALL) }
                 )
                 SettingsRadioRow(
                     title = stringResource(R.string.input_mic),

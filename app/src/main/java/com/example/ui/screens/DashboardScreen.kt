@@ -158,16 +158,20 @@ fun DashboardScreen(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh
                     ) {
-                        Text(
-                            text = when (settings.qualityPreset.sampleRate) {
-                                48000 -> "۴۸ kHz · AAC"
-                                44100 -> "۴۴.۱ kHz · AAC"
-                                else -> "۳۲ kHz · AAC"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+                        ) {
+                            Text(
+                                text = when (settings.qualityPreset.sampleRate) {
+                                    48000 -> "48 kHz · AAC"
+                                    44100 -> "44.1 kHz · AAC"
+                                    else -> "32 kHz · AAC"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -219,7 +223,7 @@ fun DashboardScreen(
                 )
             }
 
-            // Active Trigger Status Pills
+            // Active Trigger & Audio Path Status Pills
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -233,10 +237,17 @@ fun DashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                     TriggerStatusCard(
-                        title = stringResource(R.string.monitor_voip),
-                        enabled = settings.autoRecordEnabled && settings.monitorVoipCalls,
-                        icon = Icons.Filled.WifiCalling3,
+                        title = stringResource(R.string.monitor_audio_path),
+                        enabled = true,
+                        icon = Icons.Filled.Mic,
                         accentColor = MaterialTheme.colorScheme.secondary,
+                        badgeText = when (settings.inputSource) {
+                            com.example.data.model.AudioInputSource.VOICE_CALL -> "VOICE_CALL"
+                            com.example.data.model.AudioInputSource.VOICE_COMMUNICATION -> "تماس صوتی"
+                            com.example.data.model.AudioInputSource.VOICE_RECOGNITION -> "تشخیص صدا"
+                            com.example.data.model.AudioInputSource.MIC -> "میکروفون"
+                            com.example.data.model.AudioInputSource.UNPROCESSED -> "خام"
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -245,51 +256,6 @@ fun DashboardScreen(
             // Stats Strip
             item {
                 StatsStripCard(stats = stats)
-            }
-
-            // Helpful Android speaker tip
-            if (settings.showSpeakerTip) {
-                item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(MaterialTheme.colorScheme.tertiaryContainer),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.VolumeUp,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.settings_speaker_hint_title),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = stringResource(R.string.settings_speaker_hint_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
             // Recent Recordings Header
@@ -468,7 +434,10 @@ private fun StudioHeroCard(
                         modifier = Modifier.testTag("auto_record_switch"),
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                            checkedTrackColor = MaterialTheme.colorScheme.primary
+                            checkedTrackColor = MaterialTheme.colorScheme.primary,
+                            uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
                         )
                     )
                 }
@@ -731,7 +700,8 @@ private fun TriggerStatusCard(
     enabled: Boolean,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     accentColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    badgeText: String? = null
 ) {
     Surface(
         modifier = modifier,
@@ -771,10 +741,11 @@ private fun TriggerStatusCard(
                     else MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
-                        text = stringResource(if (enabled) R.string.monitor_active_badge else R.string.monitor_inactive_badge),
+                        text = badgeText ?: stringResource(if (enabled) R.string.monitor_active_badge else R.string.monitor_inactive_badge),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (enabled) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        maxLines = 1
                     )
                 }
             }

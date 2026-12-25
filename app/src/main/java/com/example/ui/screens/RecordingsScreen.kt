@@ -137,12 +137,6 @@ fun RecordingsScreen(
                     testTag = "filter_sim"
                 )
                 FilterChipItem(
-                    label = stringResource(R.string.filter_voip),
-                    selected = selectedFilter == RecordingFilter.VOIP_CALL,
-                    onClick = { onFilterChange(RecordingFilter.VOIP_CALL) },
-                    testTag = "filter_voip"
-                )
-                FilterChipItem(
                     label = stringResource(R.string.filter_manual),
                     selected = selectedFilter == RecordingFilter.MANUAL,
                     onClick = { onFilterChange(RecordingFilter.MANUAL) },

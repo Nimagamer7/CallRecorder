@@ -4,12 +4,14 @@ import android.media.MediaRecorder
 
 enum class CallSourceType(val dbValue: String) {
     SIM_CALL("SIM_CALL"),
-    VOIP_CALL("VOIP_CALL"),
     MANUAL("MANUAL");
 
     companion object {
         fun fromDb(value: String): CallSourceType =
-            entries.firstOrNull { it.dbValue == value } ?: MANUAL
+            when (value) {
+                "MANUAL" -> MANUAL
+                else -> SIM_CALL
+            }
     }
 }
 
@@ -32,8 +34,8 @@ enum class AudioInputSource(
     val key: String,
     val androidSource: Int
 ) {
-    VOICE_CALL("VOICE_CALL", MediaRecorder.AudioSource.VOICE_CALL),
     VOICE_COMMUNICATION("VOICE_COMMUNICATION", MediaRecorder.AudioSource.VOICE_COMMUNICATION),
+    VOICE_CALL("VOICE_CALL", MediaRecorder.AudioSource.VOICE_CALL),
     MIC("MIC", MediaRecorder.AudioSource.MIC),
     VOICE_RECOGNITION("VOICE_RECOGNITION", MediaRecorder.AudioSource.VOICE_RECOGNITION),
     UNPROCESSED("UNPROCESSED", MediaRecorder.AudioSource.UNPROCESSED);
@@ -69,19 +71,17 @@ enum class RecordingTag(val key: String) {
 }
 
 enum class RecordingFilter {
-    ALL, SIM_CALL, VOIP_CALL, MANUAL, FAVORITES
+    ALL, SIM_CALL, MANUAL, FAVORITES
 }
 
 data class RecordingSettings(
     val autoRecordEnabled: Boolean = false,
     val monitorSimCalls: Boolean = true,
-    val monitorVoipCalls: Boolean = true,
     val qualityPreset: AudioQualityPreset = AudioQualityPreset.ULTRA_CLEAR,
     val inputSource: AudioInputSource = AudioInputSource.VOICE_COMMUNICATION,
     val noiseSuppression: Boolean = true,
     val echoCancellation: Boolean = true,
     val autoGainControl: Boolean = true,
-    val showSpeakerTip: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.DARK
 )
 

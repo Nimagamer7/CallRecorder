@@ -351,13 +351,11 @@ fun SedaYarRoot(viewModel: MainViewModel) {
                                         isAccessibilityEnabled = permissionStatus.isAccessibilityEnabled,
                                         onOpenAccessibilitySettings = openAccessibilitySettings,
                                         onMonitorSimChange = viewModel::setMonitorSimCalls,
-                                        onMonitorVoipChange = viewModel::setMonitorVoipCalls,
                                         onQualityChange = viewModel::setQualityPreset,
                                         onInputSourceChange = viewModel::setInputSource,
                                         onNoiseSuppressionChange = viewModel::setNoiseSuppression,
                                         onEchoCancellationChange = viewModel::setEchoCancellation,
                                         onAutoGainChange = viewModel::setAutoGainControl,
-                                        onShowSpeakerTipChange = viewModel::setShowSpeakerTip,
                                         onThemeModeChange = viewModel::setThemeMode
                                     )
                                 }

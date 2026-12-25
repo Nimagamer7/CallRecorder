@@ -64,7 +64,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val matchesFilter = when (filter) {
                 RecordingFilter.ALL -> true
                 RecordingFilter.SIM_CALL -> item.sourceType.name == "SIM_CALL"
-                RecordingFilter.VOIP_CALL -> item.sourceType.name == "VOIP_CALL"
                 RecordingFilter.MANUAL -> item.sourceType.name == "MANUAL"
                 RecordingFilter.FAVORITES -> item.isFavorite
             }
@@ -174,10 +173,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settingsRepository.setMonitorSimCalls(enabled) }
     }
 
-    fun setMonitorVoipCalls(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setMonitorVoipCalls(enabled) }
-    }
-
     fun setQualityPreset(preset: AudioQualityPreset) {
         viewModelScope.launch { settingsRepository.setQualityPreset(preset) }
     }
@@ -196,10 +191,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setAutoGainControl(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setAutoGainControl(enabled) }
-    }
-
-    fun setShowSpeakerTip(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setShowSpeakerTip(enabled) }
     }
 
     fun setThemeMode(mode: AppThemeMode) {

@@ -1,6 +1,6 @@
 {
   "name": "Call Recorder",
-  "description": "ضبط خودکار و باکیفیت تماس‌های سیم‌کارت و اینترنتی با کاهش نویز، مدیریت هوشمند فایل‌ها و پخش‌کننده پیشرفته.",
+  "description": "ضبط خودکار و شفاف تماس‌های سیم‌کارت از مسیر تماس صوتی با کاهش نویز، شناسایی مخاطب و پخش‌کننده پیشرفته.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

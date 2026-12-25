@@ -72,7 +72,7 @@ class CallRecordingService : Service() {
         val container = (application as SedaYarApp).container
         settingsJob = serviceScope.launch {
             container.settingsRepository.settingsFlow.collectLatest { settings ->
-                callStateMonitor.updateTriggers(settings.monitorSimCalls, settings.monitorVoipCalls)
+                callStateMonitor.updateTriggers(settings.monitorSimCalls)
             }
         }
     }
@@ -86,7 +86,7 @@ class CallRecordingService : Service() {
                 beginRecording(CallSourceType.MANUAL)
             }
             ACTION_EXTERNAL_CALL_START -> {
-                val srcName = intent.getStringExtra(EXTRA_SOURCE_TYPE) ?: CallSourceType.VOIP_CALL.dbValue
+                val srcName = intent.getStringExtra(EXTRA_SOURCE_TYPE) ?: CallSourceType.SIM_CALL.dbValue
                 val label = intent.getStringExtra(EXTRA_CALLER_LABEL).orEmpty()
                 if (label.isNotBlank()) activeContactName = label
                 if (isMonitoringMode && !isCurrentlyRecording) {
@@ -121,7 +121,7 @@ class CallRecordingService : Service() {
         val container = (application as SedaYarApp).container
         serviceScope.launch {
             val settings = container.settingsRepository.getCurrentSettings()
-            callStateMonitor.start(settings.monitorSimCalls, settings.monitorVoipCalls)
+            callStateMonitor.start(settings.monitorSimCalls)
         }
         if (!isCurrentlyRecording) {
             _engineState.value = RecordingEngineState.Monitoring
@@ -240,7 +240,6 @@ class CallRecordingService : Service() {
 
                 val labelPrefix = when (finishedSource) {
                     CallSourceType.SIM_CALL -> getString(R.string.source_sim)
-                    CallSourceType.VOIP_CALL -> getString(R.string.source_voip)
                     CallSourceType.MANUAL -> getString(R.string.source_manual)
                 }
                 val displayPeer = finalName.ifBlank { finalNumber }
@@ -365,7 +364,6 @@ class CallRecordingService : Service() {
         )
         val sourceLabel = when (sourceType) {
             CallSourceType.SIM_CALL -> getString(R.string.source_sim)
-            CallSourceType.VOIP_CALL -> getString(R.string.source_voip)
             CallSourceType.MANUAL -> getString(R.string.source_manual)
         }
         val title = if (isPaused) {
