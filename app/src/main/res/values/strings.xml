@@ -1,0 +1,150 @@
+<resources>
+    <string name="app_name">Call Recorder</string>
+    <string name="app_tagline">ضبط خودکار و شفاف تماس‌ها</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">داشبورد</string>
+    <string name="nav_recordings">ضبط‌ها</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="cd_back">بازگشت</string>
+
+    <!-- Dashboard -->
+    <string name="status_auto_active">ضبط خودکار فعال است</string>
+    <string name="status_auto_paused">ضبط خودکار متوقف است</string>
+    <string name="status_recording_now">در حال ضبط…</string>
+    <string name="status_recording_paused">ضبط مکث شده</string>
+    <string name="status_ready_desc">آماده پایش تماس‌های سیم‌کارت و اینترنتی در پس‌زمینه</string>
+    <string name="status_paused_desc">برای ضبط خودکار تماس‌ها، کلید بالا را فعال کنید</string>
+    <string name="toggle_auto_record">حالت ضبط خودکار</string>
+    <string name="monitor_sim">تماس سیم‌کارت</string>
+    <string name="monitor_voip">تماس اینترنتی (واتساپ، تلگرام…)</string>
+    <string name="monitor_active_badge">فعال</string>
+    <string name="monitor_inactive_badge">غیرفعال</string>
+    <string name="action_start_manual">ضبط سریع</string>
+    <string name="action_stop_record">توقف و ذخیره</string>
+    <string name="action_pause_record">مکث</string>
+    <string name="action_resume_record">ادامه</string>
+    <string name="section_recent_recordings">آخرین ضبط‌ها</string>
+    <string name="action_view_all">مشاهده همه</string>
+    <string name="stat_total_count">تعداد ضبط‌ها</string>
+    <string name="stat_total_duration">مجموع زمان</string>
+    <string name="stat_storage_used">فضای مصرف‌شده</string>
+
+    <!-- Permissions -->
+    <string name="perm_card_title">مجوزهای ضبط خودکار و شناسایی مخاطب</string>
+    <string name="perm_card_desc">برای تشخیص خودکار تماس، ذخیره نام و شماره مخاطب و ضبط باکیفیت صدا، این مجوزها به‌صورت کاملاً محلی روی دستگاه استفاده می‌شوند.</string>
+    <string name="perm_mic">میکروفون (ضبط صدا)</string>
+    <string name="perm_phone">وضعیت تماس (تشخیص تماس سیم‌کارت)</string>
+    <string name="perm_call_log">گزارش تماس (ثبت خودکار شماره تماس)</string>
+    <string name="perm_contacts">مخاطبین (نمایش نام مخاطب)</string>
+    <string name="perm_notif">اعلان‌ها (نمایش وضعیت ضبط در پس‌زمینه)</string>
+    <string name="perm_grant_action">اعطای مجوزها</string>
+    <string name="perm_open_settings">باز کردن تنظیمات برنامه</string>
+    <string name="perm_granted">مجاز</string>
+    <string name="perm_needed">نیازمند تأیید</string>
+
+    <!-- Accessibility Service -->
+    <string name="accessibility_service_label">سرویس تشخیص تماس Call Recorder</string>
+    <string name="accessibility_service_desc">برای شروع خودکار و پایدار ضبط هنگام تماس‌های سیم‌کارت و اینترنتی (واتساپ، تلگرام و غیره) و نمایش نام مخاطب روی فایل ضبط‌شده.</string>
+    <string name="a11y_card_title">سرویس دسترسی‌پذیری (تشخیص پیشرفته تماس)</string>
+    <string name="a11y_card_desc">با فعال‌سازی این سرویس در تنظیمات اندروید، ضبط خودکار در تماس‌های اینترنتی و گوشی‌های دارای محدودیت پس‌زمینه پایدارتر عمل می‌کند و نام مخاطب روی فایل ثبت می‌شود.</string>
+    <string name="a11y_enabled">فعال</string>
+    <string name="a11y_disabled">غیرفعال</string>
+    <string name="a11y_open_settings">باز کردن تنظیمات دسترسی‌پذیری</string>
+
+    <!-- Recordings List -->
+    <string name="search_hint">جست‌وجو بر اساس نام، برچسب یا یادداشت…</string>
+    <string name="filter_all">همه</string>
+    <string name="filter_sim">سیم‌کارت</string>
+    <string name="filter_voip">اینترنتی</string>
+    <string name="filter_manual">دستی</string>
+    <string name="filter_favorites">نشان‌شده‌ها</string>
+    <string name="empty_recordings_title">هنوز صدایی ضبط نشده است</string>
+    <string name="empty_recordings_desc">با فعال‌سازی ضبط خودکار، تماس‌های بعدی به صورت واضح ذخیره می‌شوند. همچنین می‌توانید با دکمه ضبط سریع، کیفیت صدا را همین الان آزمایش کنید.</string>
+    <string name="empty_search_title">موردی یافت نشد</string>
+    <string name="empty_search_desc">عبارت جست‌وجو یا فیلتر انتخاب‌شده را تغییر دهید.</string>
+
+    <!-- Recording Detail / Player -->
+    <string name="detail_title">پخش و جزئیات</string>
+    <string name="label_title">عنوان / نام مخاطب</string>
+    <string name="hint_title">مثلاً: تماس با بخش فروش</string>
+    <string name="label_tag">برچسب</string>
+    <string name="label_notes">یادداشت</string>
+    <string name="hint_notes">نکات مهم این مکالمه را یادداشت کنید…</string>
+    <string name="action_save_details">ذخیره تغییرات</string>
+    <string name="action_share">اشتراک‌گذاری</string>
+    <string name="action_delete">حذف</string>
+    <string name="delete_confirm_title">حذف فایل ضبط‌شده؟</string>
+    <string name="delete_confirm_desc">این فایل صوتی به صورت کامل از حافظه دستگاه پاک می‌شود و قابل بازیابی نیست.</string>
+    <string name="action_cancel">انصراف</string>
+    <string name="action_confirm_delete">بله، حذف شود</string>
+    <string name="saved_toast">تغییرات ذخیره شد</string>
+    <string name="recording_saved_toast">فایل ضبط‌شده با موفقیت ذخیره شد</string>
+    <string name="share_chooser_title">اشتراک‌گذاری فایل صوتی</string>
+    <string name="speed_label">سرعت پخش</string>
+    <string name="cd_play">پخش</string>
+    <string name="cd_pause">مکث</string>
+    <string name="cd_skip_forward">۱۰ ثانیه جلو</string>
+    <string name="cd_skip_backward">۱۰ ثانیه عقب</string>
+    <string name="cd_favorite">نشان‌کردن</string>
+    <string name="cd_clear_search">پاک کردن جست‌وجو</string>
+
+    <!-- Tags -->
+    <string name="tag_none">بدون برچسب</string>
+    <string name="tag_work">کاری</string>
+    <string name="tag_personal">شخصی</string>
+    <string name="tag_important">مهم</string>
+    <string name="tag_followup">پیگیری</string>
+
+    <!-- Source Types -->
+    <string name="source_sim">تماس سیم‌کارت</string>
+    <string name="source_voip">تماس اینترنتی</string>
+    <string name="source_manual">ضبط دستی</string>
+
+    <!-- Settings -->
+    <string name="settings_triggers">تشخیص خودکار تماس</string>
+    <string name="settings_sim_title">پایش تماس‌های سیم‌کارت</string>
+    <string name="settings_sim_desc">شروع و توقف خودکار ضبط هنگام تغییر وضعیت تماس تلفنی</string>
+    <string name="settings_voip_title">پایش تماس‌های اینترنتی</string>
+    <string name="settings_voip_desc">تشخیص حالت مکالمه صوتی در پیام‌رسان‌ها و برنامه‌های تماس</string>
+    <string name="settings_audio_quality">کیفیت و پردازش صدا</string>
+    <string name="quality_ultra">فوق شفاف (۴۸ kHz · ۱۹۲ kbps)</string>
+    <string name="quality_balanced">متعادل (۴۴.۱ kHz · ۱۲۸ kbps)</string>
+    <string name="quality_compact">کم‌حجم (۳۲ kHz · ۶۴ kbps)</string>
+    <string name="settings_input_source">منبع ورودی صدا</string>
+    <string name="input_voice_call">صدای مستقیم خط (VOICE_CALL · وابسته به دستگاه)</string>
+    <string name="input_voice_comm">مکالمه صوتی (پیشنهادی)</string>
+    <string name="input_mic">میکروفون اصلی</string>
+    <string name="input_voice_rec">تشخیص صدا (شفافیت بیشتر)</string>
+    <string name="input_unprocessed">خام بدون فیلتر سیستم</string>
+    <string name="settings_ns_title">کاهش نویز پس‌زمینه</string>
+    <string name="settings_ns_desc">حذف هوشمند صداهای مزاحم محیط در صورت پشتیبانی سخت‌افزار</string>
+    <string name="settings_aec_title">حذف اکو (پژواک صدا)</string>
+    <string name="settings_aec_desc">مفید هنگام صحبت با بلندگو یا تماس‌های اینترنتی</string>
+    <string name="settings_agc_title">تنظیم خودکار بلندی صدا</string>
+    <string name="settings_agc_desc">یکسان‌سازی سطح صدای آرام و بلند برای وضوح بیشتر</string>
+    <string name="settings_speaker_hint_title">راهنمای ضبط دوطرفه</string>
+    <string name="settings_speaker_hint_desc">در اندروید جدید برای شنیدن واضح‌تر صدای طرف مقابل، استفاده از بلندگو توصیه می‌شود</string>
+    <string name="settings_appearance">ظاهر برنامه</string>
+    <string name="theme_dark">استودیویی تاریک</string>
+    <string name="theme_light">روز روشن</string>
+    <string name="theme_system">مطابق سیستم</string>
+    <string name="settings_notice_title">شفافیت فنی و حریم خصوصی</string>
+    <string name="settings_notice_body">• تمام فایل‌های صوتی، شماره تماس‌ها و نام مخاطبین فقط روی حافظه داخلی همین دستگاه ذخیره می‌شوند و به هیچ سروری ارسال نمی‌گردند.\n• با تأیید شما، دسترسی به گزارش تماس (Call Log)، مخاطبین و سرویس دسترسی‌پذیری برای تشخیص پایدار تماس‌های سیم‌کارت/اینترنتی و برچسب‌گذاری خودکار نام و شماره فعال شده است.\n• توجه: در صورت انتخاب منبع VOICE_CALL، اگر سخت‌افزار یا رام گوشی اجازه دسترسی به خط تماس را ندهد، موتور ضبط به‌صورت خودکار به VOICE_COMMUNICATION یا MIC سوئیچ می‌کند.\n• این نسخه به‌دلیل داشتن مجوزهای محدود، واجد شرایط انتشار در Google Play Creator Program نیست.\n• همیشه پیش از ضبط تماس، قوانین محلی و رضایت طرف مقابل را رعایت کنید.</string>
+    <string name="label_phone_number">شماره تماس</string>
+    <string name="label_contact_name">نام مخاطب</string>
+    <string name="unknown_caller">تماس ناشناس</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_monitor">پایش تماس‌ها</string>
+    <string name="notif_channel_monitor_desc">اعلان دائمی برای آماده‌باش ضبط خودکار تماس</string>
+    <string name="notif_channel_recording">در حال ضبط</string>
+    <string name="notif_channel_recording_desc">نمایش وضعیت ضبط فعال صدا</string>
+    <string name="notif_monitoring_title">Call Recorder آماده است</string>
+    <string name="notif_monitoring_text">پایش خودکار تماس‌های سیم‌کارت و اینترنتی فعال است</string>
+    <string name="notif_recording_title">در حال ضبط صدا</string>
+    <string name="notif_recording_paused_title">ضبط متوقف (مکث)</string>
+    <string name="notif_stop">توقف</string>
+    <string name="notif_pause">مکث</string>
+    <string name="notif_resume">ادامه</string>
+</resources>
