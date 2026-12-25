@@ -52,6 +52,18 @@
     <string name="a11y_disabled">غیرفعال</string>
     <string name="a11y_open_settings">باز کردن تنظیمات دسترسی‌پذیری</string>
 
+    <!-- Xiaomi / HyperOS & Battery Setup -->
+    <string name="xiaomi_card_title">تنظیمات ضروری شیائومی (MIUI / HyperOS)</string>
+    <string name="xiaomi_card_desc">در گوشی‌های شیائومی، ردمی و پوکو برای جلوگیری از بسته‌شدن برنامه و ضبط بی‌صدا، این ۳ تنظیم را فعال کنید:\n• شروع خودکار (Autostart) را روشن کنید.\n• مصرف باتری را روی «بدون محدودیت» بگذارید.\n• اگر گزینهٔ دسترسی‌پذیری قفل بود، در اطلاعات برنامه از منوی سه‌نقطه «اجازه به تنظیمات محدود شده» را بزنید.</string>
+    <string name="xiaomi_autostart_btn">شروع خودکار (Autostart)</string>
+    <string name="xiaomi_battery_btn">حذف محدودیت باتری</string>
+    <string name="xiaomi_perms_btn">مجوزهای تکمیلی شیائومی</string>
+    <string name="battery_unrestricted">بدون محدودیت</string>
+    <string name="battery_restricted">دارای محدودیت</string>
+    <string name="battery_card_title">اجرای پایدار در پس‌زمینه</string>
+    <string name="battery_card_desc">برای اینکه سیستم‌عامل هنگام تماس سرویس ضبط را متوقف نکند، حالت مصرف باتری برنامه را روی «بدون محدودیت» قرار دهید.</string>
+    <string name="app_info_btn">اطلاعات برنامه</string>
+
     <!-- Recordings List -->
     <string name="search_hint">جست‌وجو بر اساس نام، شماره یا یادداشت…</string>
     <string name="filter_all">همه</string>

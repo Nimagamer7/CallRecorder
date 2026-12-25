@@ -13,7 +13,7 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.os.Build
-import com.example.data.model.AudioInputSource
+import android.util.Log
 import com.example.data.model.RecordingSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 data class CaptureResult(
@@ -46,8 +47,8 @@ class AudioCaptureEngine(private val context: Context) {
     private var activeJob: Job? = null
     private var mediaRecorderFallback: MediaRecorder? = null
     private var outputFile: File? = null
-    private var currentSampleRate: Int = 48000
-    private var currentBitRate: Int = 192000
+    private var currentSampleRate: Int = 44100
+    private var currentBitRate: Int = 128000
     private var activeEffectsLabel: String = ""
     private val waveformSamples = CopyOnWriteArrayList<Float>()
 
@@ -99,7 +100,7 @@ class AudioCaptureEngine(private val context: Context) {
             return true
         }
 
-        onError("امکان دسترسی به میکروفون وجود ندارد.")
+        onError("امکان دسترسی به منبع صدای تماس وجود ندارد.")
         return false
     }
 
@@ -167,46 +168,75 @@ class AudioCaptureEngine(private val context: Context) {
         val candidateSources = linkedSetOf(
             settings.inputSource.androidSource,
             MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
             MediaRecorder.AudioSource.MIC
         )
-        val candidateRates = linkedSetOf(settings.qualityPreset.sampleRate, 44100, 16000)
 
-        var audioRecord: AudioRecord? = null
+        // Probe sources and automatically skip any source that returns exact digital silence
+        var selectedRecord: AudioRecord? = null
+        var chosenSource = settings.inputSource.androidSource
         var chosenRate = settings.qualityPreset.sampleRate
         var chosenBufferSize = 0
+        var lastSilentFallback: Triple<AudioRecord, Int, Int>? = null
+        var lastSilentSource = settings.inputSource.androidSource
 
         for (source in candidateSources) {
-            for (rate in candidateRates) {
-                val minBuf = AudioRecord.getMinBufferSize(
-                    rate,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT
-                )
-                if (minBuf <= 0) continue
-                val bufSize = (minBuf * 2).coerceAtLeast(4096)
-                val recorder = runCatching {
-                    AudioRecord(
-                        source,
-                        rate,
-                        AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT,
-                        bufSize
-                    )
-                }.getOrNull()
-                if (recorder != null && recorder.state == AudioRecord.STATE_INITIALIZED) {
-                    audioRecord = recorder
-                    chosenRate = rate
-                    chosenBufferSize = bufSize
-                    break
+            // VOICE_COMMUNICATION is widely locked to 16kHz/48kHz on OEM ROMs
+            val candidateRates = if (source == MediaRecorder.AudioSource.VOICE_COMMUNICATION) {
+                linkedSetOf(16000, settings.qualityPreset.sampleRate, 44100)
+            } else {
+                linkedSetOf(settings.qualityPreset.sampleRate, 44100, 16000)
+            }
+
+            val opened = openInitializedAudioRecord(source, candidateRates) ?: continue
+            val (recorder, rate, bufSize) = opened
+
+            val startedOk = runCatching { recorder.startRecording() }.isSuccess
+            if (!startedOk || recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
+                runCatching { recorder.release() }
+                continue
+            }
+
+            // Probe ~240ms to verify this source actually emits non-zero PCM samples
+            val hasNonZeroSignal = probeForNonZeroSignal(recorder, bufSize)
+            if (hasNonZeroSignal) {
+                lastSilentFallback?.first?.let {
+                    runCatching { it.stop() }
+                    runCatching { it.release() }
+                }
+                lastSilentFallback = null
+                selectedRecord = recorder
+                chosenSource = source
+                chosenRate = rate
+                chosenBufferSize = bufSize
+                Log.i(TAG, "Selected live AudioRecord source=${sourceName(source)} rate=$rate")
+                break
+            } else {
+                Log.w(TAG, "Source ${sourceName(source)} @ $rate returned exact digital silence, trying fallback")
+                if (lastSilentFallback == null) {
+                    lastSilentFallback = opened
+                    lastSilentSource = source
                 } else {
-                    runCatching { recorder?.release() }
+                    runCatching { recorder.stop() }
+                    runCatching { recorder.release() }
                 }
             }
-            if (audioRecord != null) break
         }
 
-        val record = audioRecord ?: return false
+        // If every source returned digital zeros (e.g., quiet hardware line), keep first valid one
+        val record = selectedRecord ?: lastSilentFallback?.also {
+            chosenSource = lastSilentSource
+            chosenRate = it.second
+            chosenBufferSize = it.third
+        }?.first ?: return false
+
         currentSampleRate = chosenRate
+        val targetBitRate = if (chosenRate <= 16000) {
+            settings.qualityPreset.bitRate.coerceAtMost(96000)
+        } else {
+            settings.qualityPreset.bitRate
+        }
+        currentBitRate = targetBitRate
 
         val effectsLabels = mutableListOf<String>()
         var ns: NoiseSuppressor? = null
@@ -220,7 +250,12 @@ class AudioCaptureEngine(private val context: Context) {
             }.getOrNull()
             if (ns != null) effectsLabels.add("NS")
         }
-        if (settings.echoCancellation && AcousticEchoCanceler.isAvailable()) {
+        // Only enable AEC on VOICE_COMMUNICATION; enabling AEC on MIC/VOICE_RECOGNITION can mute speech
+        if (
+            settings.echoCancellation &&
+            chosenSource == MediaRecorder.AudioSource.VOICE_COMMUNICATION &&
+            AcousticEchoCanceler.isAvailable()
+        ) {
             aec = runCatching {
                 AcousticEchoCanceler.create(sessionId)?.apply { enabled = true }
             }.getOrNull()
@@ -232,7 +267,13 @@ class AudioCaptureEngine(private val context: Context) {
             }.getOrNull()
             if (agc != null) effectsLabels.add("AGC")
         }
-        activeEffectsLabel = if (effectsLabels.isEmpty()) "AAC" else "AAC · ${effectsLabels.joinToString("+")}"
+
+        val srcTag = sourceName(chosenSource)
+        activeEffectsLabel = if (effectsLabels.isEmpty()) {
+            "$srcTag · AAC"
+        } else {
+            "$srcTag · AAC · ${effectsLabels.joinToString("+")}"
+        }
 
         val codecFormat = MediaFormat.createAudioFormat(
             MediaFormat.MIMETYPE_AUDIO_AAC,
@@ -240,7 +281,7 @@ class AudioCaptureEngine(private val context: Context) {
             1
         ).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
-            setInteger(MediaFormat.KEY_BIT_RATE, settings.qualityPreset.bitRate)
+            setInteger(MediaFormat.KEY_BIT_RATE, targetBitRate)
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, chosenBufferSize * 2)
         }
 
@@ -250,9 +291,11 @@ class AudioCaptureEngine(private val context: Context) {
                 start()
             }
         }.getOrElse {
+            Log.e(TAG, "MediaCodec AAC init failed", it)
             runCatching { ns?.release() }
             runCatching { aec?.release() }
             runCatching { agc?.release() }
+            runCatching { record.stop() }
             runCatching { record.release() }
             return false
         }
@@ -260,30 +303,73 @@ class AudioCaptureEngine(private val context: Context) {
         val muxer = runCatching {
             MediaMuxer(targetFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         }.getOrElse {
+            Log.e(TAG, "MediaMuxer init failed", it)
             runCatching { codec.stop() }
             runCatching { codec.release() }
             runCatching { ns?.release() }
             runCatching { aec?.release() }
             runCatching { agc?.release() }
+            runCatching { record.stop() }
             runCatching { record.release() }
             return false
         }
 
-        runCatching { record.startRecording() }.onFailure {
-            runCatching { muxer.release() }
-            runCatching { codec.stop() }
-            runCatching { codec.release() }
-            runCatching { ns?.release() }
-            runCatching { aec?.release() }
-            runCatching { agc?.release() }
-            runCatching { record.release() }
-            return false
-        }
-
+        val applySoftGain = settings.autoGainControl && agc == null
         activeJob = scope.launch {
-            encodeLoop(record, codec, muxer, chosenRate, chosenBufferSize, ns, aec, agc)
+            encodeLoop(record, codec, muxer, chosenRate, chosenBufferSize, applySoftGain, ns, aec, agc)
         }
         return true
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun openInitializedAudioRecord(
+        source: Int,
+        candidateRates: Set<Int>
+    ): Triple<AudioRecord, Int, Int>? {
+        for (rate in candidateRates) {
+            val minBuf = AudioRecord.getMinBufferSize(
+                rate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            if (minBuf <= 0) continue
+            val bufSize = ((minBuf * 2).coerceAtLeast(4096)) and 1.inv()
+            val recorder = runCatching {
+                AudioRecord(
+                    source,
+                    rate,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    bufSize
+                )
+            }.getOrNull()
+            if (recorder != null && recorder.state == AudioRecord.STATE_INITIALIZED) {
+                return Triple(recorder, rate, bufSize)
+            } else {
+                runCatching { recorder?.release() }
+            }
+        }
+        return null
+    }
+
+    private fun probeForNonZeroSignal(record: AudioRecord, bufferSize: Int): Boolean {
+        val probeBuf = ByteArray(bufferSize.coerceAtMost(4096) and 1.inv())
+        repeat(6) {
+            val read = record.read(probeBuf, 0, probeBuf.size)
+            if (read >= 2) {
+                var i = 0
+                while (i + 1 < read) {
+                    val sample = ((probeBuf[i + 1].toInt() shl 8) or (probeBuf[i].toInt() and 0xFF)).toShort()
+                    if (abs(sample.toInt()) > 2) {
+                        return true
+                    }
+                    i += 2
+                }
+            } else {
+                Thread.sleep(20L)
+            }
+        }
+        return false
     }
 
     private fun encodeLoop(
@@ -292,14 +378,14 @@ class AudioCaptureEngine(private val context: Context) {
         muxer: MediaMuxer,
         sampleRate: Int,
         bufferSize: Int,
+        applySoftGain: Boolean,
         ns: NoiseSuppressor?,
         aec: AcousticEchoCanceler?,
         agc: AutomaticGainControl?
     ) {
-        val pcmBuffer = ByteArray(bufferSize)
+        val pcmBuffer = ByteArray(bufferSize and 1.inv())
         val bufferInfo = MediaCodec.BufferInfo()
-        var trackIndex = -1
-        var muxerStarted = false
+        val muxState = MuxerState()
         var totalSamplesEncoded = 0L
         var lastWavePushMs = 0L
 
@@ -310,14 +396,19 @@ class AudioCaptureEngine(private val context: Context) {
                     continue
                 }
 
-                val readBytes = record.read(pcmBuffer, 0, pcmBuffer.size)
+                val rawRead = record.read(pcmBuffer, 0, pcmBuffer.size)
+                val readBytes = rawRead and 1.inv()
                 if (readBytes <= 0) {
                     Thread.sleep(10L)
                     continue
                 }
 
+                if (applySoftGain) {
+                    applyGentleGain(pcmBuffer, readBytes, gain = 1.6f)
+                }
+
                 val amp = calculateNormalizedRms(pcmBuffer, readBytes)
-                latestAmplitude = (latestAmplitude * 0.45f + amp * 0.55f).coerceIn(0.05f, 1.0f)
+                latestAmplitude = (latestAmplitude * 0.4f + amp * 0.6f).coerceIn(0.05f, 1.0f)
 
                 val nowMs = System.currentTimeMillis()
                 if (nowMs - lastWavePushMs >= 160L) {
@@ -325,34 +416,45 @@ class AudioCaptureEngine(private val context: Context) {
                     lastWavePushMs = nowMs
                 }
 
-                val inputIndex = codec.dequeueInputBuffer(10_000L)
-                if (inputIndex >= 0) {
-                    val inputBuf = codec.getInputBuffer(inputIndex)
-                    if (inputBuf != null) {
-                        inputBuf.clear()
-                        val copySize = readBytes.coerceAtMost(inputBuf.remaining())
-                        inputBuf.put(pcmBuffer, 0, copySize)
-                        val ptsUs = (totalSamplesEncoded * 1_000_000L) / sampleRate
-                        totalSamplesEncoded += copySize / 2
-                        codec.queueInputBuffer(inputIndex, 0, copySize, ptsUs, 0)
+                // Queue ALL aligned bytes without dropping samples
+                var offset = 0
+                while (offset < readBytes && isCapturing.get()) {
+                    val inputIndex = codec.dequeueInputBuffer(10_000L)
+                    if (inputIndex >= 0) {
+                        val inputBuf = codec.getInputBuffer(inputIndex)
+                        if (inputBuf != null) {
+                            inputBuf.clear()
+                            val remaining = inputBuf.remaining() and 1.inv()
+                            val chunkSize = (readBytes - offset).coerceAtMost(remaining) and 1.inv()
+                            if (chunkSize > 0) {
+                                inputBuf.put(pcmBuffer, offset, chunkSize)
+                                val ptsUs = (totalSamplesEncoded * 1_000_000L) / sampleRate
+                                totalSamplesEncoded += chunkSize / 2
+                                codec.queueInputBuffer(inputIndex, 0, chunkSize, ptsUs, 0)
+                                offset += chunkSize
+                            } else {
+                                break
+                            }
+                        } else {
+                            break
+                        }
+                    } else {
+                        drainEncoder(codec, muxer, bufferInfo, muxState, endOfStream = false)
                     }
                 }
 
-                val result = drainEncoder(codec, muxer, bufferInfo, trackIndex, muxerStarted, endOfStream = false)
-                trackIndex = result.first
-                muxerStarted = result.second
+                drainEncoder(codec, muxer, bufferInfo, muxState, endOfStream = false)
             }
 
-            // Signal EOS cleanly
-            val eosIndex = codec.dequeueInputBuffer(10_000L)
+            // Signal EOS cleanly and flush all remaining encoded AAC frames
+            val eosIndex = codec.dequeueInputBuffer(20_000L)
             if (eosIndex >= 0) {
                 val ptsUs = (totalSamplesEncoded * 1_000_000L) / sampleRate
                 codec.queueInputBuffer(eosIndex, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
             }
-            val finalState = drainEncoder(codec, muxer, bufferInfo, trackIndex, muxerStarted, endOfStream = true)
-            muxerStarted = finalState.second
-        } catch (_: Throwable) {
-            // Safely finalize resources below
+            drainEncoder(codec, muxer, bufferInfo, muxState, endOfStream = true)
+        } catch (t: Throwable) {
+            Log.e(TAG, "Error during PCM encode loop", t)
         } finally {
             runCatching { record.stop() }
             runCatching { record.release() }
@@ -361,48 +463,60 @@ class AudioCaptureEngine(private val context: Context) {
             runCatching { agc?.release() }
             runCatching { codec.stop() }
             runCatching { codec.release() }
-            if (muxerStarted) {
+            if (muxState.started) {
                 runCatching { muxer.stop() }
             }
             runCatching { muxer.release() }
         }
     }
 
+    private class MuxerState(
+        var trackIndex: Int = -1,
+        var started: Boolean = false,
+        var lastPtsUs: Long = -1L
+    )
+
     private fun drainEncoder(
         codec: MediaCodec,
         muxer: MediaMuxer,
         bufferInfo: MediaCodec.BufferInfo,
-        currentTrackIndex: Int,
-        currentlyStarted: Boolean,
+        state: MuxerState,
         endOfStream: Boolean
-    ): Pair<Int, Boolean> {
-        var trackIndex = currentTrackIndex
-        var muxerStarted = currentlyStarted
-        var loops = 0
-
-        while (loops < 30) {
-            loops++
+    ) {
+        var tryAgainCount = 0
+        while (true) {
             val outputIndex = codec.dequeueOutputBuffer(bufferInfo, if (endOfStream) 10_000L else 0L)
             when {
                 outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER -> {
                     if (!endOfStream) break
+                    tryAgainCount++
+                    if (tryAgainCount >= 25) break
                 }
                 outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
-                    if (!muxerStarted) {
-                        trackIndex = muxer.addTrack(codec.outputFormat)
+                    if (!state.started) {
+                        state.trackIndex = muxer.addTrack(codec.outputFormat)
                         muxer.start()
-                        muxerStarted = true
+                        state.started = true
                     }
                 }
                 outputIndex >= 0 -> {
+                    tryAgainCount = 0
                     val outBuf = codec.getOutputBuffer(outputIndex)
                     if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
                         bufferInfo.size = 0
                     }
-                    if (bufferInfo.size > 0 && muxerStarted && outBuf != null) {
+                    if (bufferInfo.size > 0 && state.started && outBuf != null) {
+                        if (bufferInfo.presentationTimeUs <= state.lastPtsUs) {
+                            bufferInfo.presentationTimeUs = state.lastPtsUs + 1L
+                        }
+                        state.lastPtsUs = bufferInfo.presentationTimeUs
                         outBuf.position(bufferInfo.offset)
                         outBuf.limit(bufferInfo.offset + bufferInfo.size)
-                        muxer.writeSampleData(trackIndex, outBuf, bufferInfo)
+                        runCatching {
+                            muxer.writeSampleData(state.trackIndex, outBuf, bufferInfo)
+                        }.onFailure {
+                            Log.w(TAG, "writeSampleData failed", it)
+                        }
                     }
                     codec.releaseOutputBuffer(outputIndex, false)
                     if ((bufferInfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -411,7 +525,17 @@ class AudioCaptureEngine(private val context: Context) {
                 }
             }
         }
-        return trackIndex to muxerStarted
+    }
+
+    private fun applyGentleGain(buffer: ByteArray, length: Int, gain: Float) {
+        var i = 0
+        while (i + 1 < length) {
+            val sample = ((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)).toShort().toInt()
+            val boosted = (sample * gain).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            buffer[i] = (boosted and 0xFF).toByte()
+            buffer[i + 1] = ((boosted shr 8) and 0xFF).toByte()
+            i += 2
+        }
     }
 
     private fun calculateNormalizedRms(buffer: ByteArray, length: Int): Float {
@@ -420,9 +544,7 @@ class AudioCaptureEngine(private val context: Context) {
         var count = 0
         var i = 0
         while (i + 1 < length) {
-            val lo = buffer[i].toInt() and 0xFF
-            val hi = buffer[i + 1].toInt()
-            val sample = (hi shl 8) or lo
+            val sample = ((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)).toShort().toInt()
             val normalized = sample / 32768.0
             sumSquares += normalized * normalized
             count++
@@ -430,14 +552,22 @@ class AudioCaptureEngine(private val context: Context) {
         }
         if (count == 0) return 0.05f
         val rms = sqrt(sumSquares / count).toFloat()
-        // Boost quiet speech gently for expressive studio waveform bars
-        return (rms * 3.4f).coerceIn(0.06f, 1.0f)
+        return (rms * 3.8f).coerceIn(0.06f, 1.0f)
+    }
+
+    private fun sourceName(source: Int): String = when (source) {
+        MediaRecorder.AudioSource.VOICE_CALL -> "VOICE_CALL"
+        MediaRecorder.AudioSource.VOICE_COMMUNICATION -> "VOICE_COMM"
+        MediaRecorder.AudioSource.VOICE_RECOGNITION -> "VOICE_REC"
+        MediaRecorder.AudioSource.UNPROCESSED -> "RAW"
+        else -> "MIC"
     }
 
     @Suppress("DEPRECATION")
     private fun startMediaRecorderFallback(targetFile: File, settings: RecordingSettings): Boolean {
-        val sources = listOf(
+        val sources = linkedSetOf(
             settings.inputSource.androidSource,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
             MediaRecorder.AudioSource.MIC
         )
         for (source in sources) {
@@ -459,7 +589,7 @@ class AudioCaptureEngine(private val context: Context) {
 
             if (ok) {
                 mediaRecorderFallback = recorder
-                activeEffectsLabel = "AAC"
+                activeEffectsLabel = "${sourceName(source)} · AAC"
                 activeJob = scope.launch {
                     while (isActive && isCapturing.get()) {
                         if (!isPaused.get()) {
@@ -478,5 +608,9 @@ class AudioCaptureEngine(private val context: Context) {
             }
         }
         return false
+    }
+
+    companion object {
+        private const val TAG = "AudioCaptureEngine"
     }
 }

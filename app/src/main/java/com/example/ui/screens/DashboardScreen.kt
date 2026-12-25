@@ -53,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -215,12 +216,19 @@ fun DashboardScreen(
                 }
             }
 
-            // Accessibility Service card for enhanced VoIP & OEM call detection
+            // Accessibility Service card for enhanced SIM call detection
             item {
                 AccessibilityServiceCard(
                     enabled = permissionStatus.isAccessibilityEnabled,
                     onOpenSettings = onOpenAccessibilitySettings
                 )
+            }
+
+            // Xiaomi / HyperOS optimization card (shown automatically on Xiaomi/Redmi/POCO)
+            if (com.example.util.DeviceCompatibilityHelper.isXiaomiDevice()) {
+                item {
+                    XiaomiSetupCard()
+                }
             }
 
             // Active Trigger & Audio Path Status Pills
@@ -660,6 +668,202 @@ fun AccessibilityServiceCard(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(text = stringResource(R.string.a11y_open_settings))
+            }
+        }
+    }
+}
+
+@Composable
+fun XiaomiSetupCard(
+    modifier: Modifier = Modifier
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val isXiaomi = remember { com.example.util.DeviceCompatibilityHelper.isXiaomiDevice() }
+    var unrestricted by remember {
+        androidx.compose.runtime.mutableStateOf(
+            com.example.util.DeviceCompatibilityHelper.isIgnoringBatteryOptimizations(context)
+        )
+    }
+
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                unrestricted = com.example.util.DeviceCompatibilityHelper.isIgnoringBatteryOptimizations(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 2.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = if (unrestricted) Icons.Filled.CheckCircle else Icons.Filled.Security,
+                        contentDescription = null,
+                        tint = if (unrestricted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(
+                            if (isXiaomi) R.string.xiaomi_card_title
+                            else R.string.battery_card_title
+                        ),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (unrestricted) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (unrestricted) R.string.battery_unrestricted
+                            else R.string.battery_restricted
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (unrestricted) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        maxLines = 1
+                    )
+                }
+            }
+            val baseDesc = stringResource(
+                if (isXiaomi) R.string.xiaomi_card_desc
+                else R.string.battery_card_desc
+            )
+            val isPocoX6 = remember { com.example.util.DeviceCompatibilityHelper.isPocoX6Pro() }
+            Text(
+                text = if (isPocoX6) {
+                    "$baseDesc\n• در POCO X6 Pro (HyperOS): برنامه را در لیست برنامه‌های اخیر قفل (Lock) کنید و در تنظیمات صدا منبع «تشخیص صدا (VOICE_RECOGNITION)» را تست نمایید."
+                } else {
+                    baseDesc
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (isXiaomi) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { com.example.util.DeviceCompatibilityHelper.openXiaomiAutostart(context) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("xiaomi_autostart_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.xiaomi_autostart_btn),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { com.example.util.DeviceCompatibilityHelper.openXiaomiBatterySettings(context) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("xiaomi_battery_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.xiaomi_battery_btn),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { com.example.util.DeviceCompatibilityHelper.openXiaomiPermissionsEditor(context) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("xiaomi_perms_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.xiaomi_perms_btn),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { com.example.util.DeviceCompatibilityHelper.openAppDetailsSettings(context) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("app_info_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_info_btn),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = { com.example.util.DeviceCompatibilityHelper.openXiaomiBatterySettings(context) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("battery_settings_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.xiaomi_battery_btn),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { com.example.util.DeviceCompatibilityHelper.openAppDetailsSettings(context) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("app_info_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.app_info_btn),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }

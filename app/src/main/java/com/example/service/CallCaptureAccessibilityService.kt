@@ -25,7 +25,10 @@ class CallCaptureAccessibilityService : AccessibilityService() {
         "incallui",
         "dialer",
         "telecom",
-        "phone"
+        "phone",
+        "miui.voiceassist",
+        "com.android.contacts",
+        "com.xiaomi"
     )
 
     override fun onServiceConnected() {

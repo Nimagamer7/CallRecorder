@@ -95,6 +95,8 @@ fun SettingsScreen(
                 onOpenSettings = onOpenAccessibilitySettings
             )
 
+            XiaomiSetupCard()
+
             // Quality Preset Section
             SettingsSectionCard(
                 title = stringResource(R.string.settings_audio_quality),

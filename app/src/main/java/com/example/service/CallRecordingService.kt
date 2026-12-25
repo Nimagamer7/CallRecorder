@@ -150,6 +150,10 @@ class CallRecordingService : Service() {
         val container = (application as SedaYarApp).container
 
         serviceScope.launch {
+            if (sourceType == CallSourceType.SIM_CALL) {
+                // Allow modem/audio HAL (especially MediaTek/HyperOS) to finish routing call audio
+                delay(600L)
+            }
             val settings = container.settingsRepository.getCurrentSettings()
             val file = container.recordingRepository.createOutputFile(sourceType)
             currentFileName = file.name

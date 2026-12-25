@@ -55,10 +55,13 @@ class AudioPlayerManager {
             )
             player.setDataSource(file.absolutePath)
             player.prepare()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                player.playbackParams = PlaybackParams().setSpeed(speed)
-            }
+            player.setVolume(1.0f, 1.0f)
             player.start()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && speed != 1.0f) {
+                runCatching {
+                    player.playbackParams = PlaybackParams().setSpeed(speed)
+                }
+            }
         }.isSuccess
 
         if (!prepared) {
